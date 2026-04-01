@@ -14,20 +14,20 @@ class OrderController extends Controller
     public function checkout()
     {
         $cartItems = $this->getCartItems();
-        
+
         if ($cartItems->isEmpty()) {
             return redirect()->route('cart.index')->with('error', 'Your cart is empty!');
         }
-        
-        $total = $cartItems->sum(function($item) {
+
+        $total = $cartItems->sum(function ($item) {
             return $item->product->price * $item->quantity;
         });
-        
+
         $user = Auth::user();
-        
+
         return view('checkout.index', compact('cartItems', 'total', 'user'));
     }
-    
+
     public function store(Request $request)
     {
         $request->validate([
@@ -38,17 +38,17 @@ class OrderController extends Controller
             'shipping_city' => 'required|string|max:100',
             'payment_method' => 'required|in:cash,credit_card,paypal',
         ]);
-        
+
         $cartItems = $this->getCartItems();
-        
+
         if ($cartItems->isEmpty()) {
             return redirect()->route('cart.index')->with('error', 'Your cart is empty!');
         }
-        
-        $total = $cartItems->sum(function($item) {
+
+        $total = $cartItems->sum(function ($item) {
             return $item->product->price * $item->quantity;
         });
-        
+
         $order = Order::create([
             'user_id' => Auth::id(),
             'order_number' => 'ORD-' . strtoupper(Str::random(8)),
@@ -61,7 +61,7 @@ class OrderController extends Controller
             'shipping_address' => $request->shipping_address,
             'shipping_city' => $request->shipping_city,
         ]);
-        
+
         foreach ($cartItems as $item) {
             OrderItem::create([
                 'order_id' => $order->id,
@@ -71,25 +71,25 @@ class OrderController extends Controller
                 'quantity' => $item->quantity,
                 'subtotal' => $item->product->price * $item->quantity,
             ]);
-            
+
             $item->product->decrement('stock_quantity', $item->quantity);
         }
-        
+
         $this->clearCart();
-        
+
         return redirect()->route('orders.confirmation', $order->order_number)
             ->with('success', 'Order placed successfully!');
     }
-    
+
     public function confirmation($orderNumber)
     {
         $order = Order::where('order_number', $orderNumber)
             ->with('items')
             ->firstOrFail();
-            
+
         return view('checkout.confirmation', compact('order'));
     }
-    
+
     private function getCartItems()
     {
         if (Auth::check()) {
@@ -97,12 +97,12 @@ class OrderController extends Controller
                 ->with('product')
                 ->get();
         }
-        
+
         return Cart::where('session_id', session()->getId())
             ->with('product')
             ->get();
     }
-    
+
     private function clearCart()
     {
         if (Auth::check()) {

@@ -12,87 +12,87 @@ class CartController extends Controller
     public function index()
     {
         $cartItems = $this->getCartItems();
-        $total = $cartItems->sum(function($item) {
+        $total = $cartItems->sum(function ($item) {
             return $item->product->price * $item->quantity;
         });
-        
+
         return view('cart.index', compact('cartItems', 'total'));
     }
-    
+
     public function add(Request $request)
-{
-    $request->validate([
-        'product_id' => 'required|exists:products,id',
-        'quantity' => 'required|integer|min:1'
-    ]);
-    
-    $product = Product::findOrFail($request->product_id);
-    
-    if ($product->stock_quantity < $request->quantity) {
-        return redirect()->back()->with('error', 'Not enough stock available!');
-    }
-    
-    $cartItem = $this->getCartItem($request->product_id);
-    
-    if ($cartItem) {
-        $cartItem->update([
-            'quantity' => $cartItem->quantity + $request->quantity
+    {
+        $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'quantity' => 'required|integer|min:1'
         ]);
-    } else {
-        Cart::create([
-            'user_id' => Auth::id(),
-            'session_id' => session()->getId(),
-            'product_id' => $request->product_id,
-            'quantity' => $request->quantity
-        ]);
+
+        $product = Product::findOrFail($request->product_id);
+
+        if ($product->stock_quantity < $request->quantity) {
+            return redirect()->back()->with('error', 'Not enough stock available!');
+        }
+
+        $cartItem = $this->getCartItem($request->product_id);
+
+        if ($cartItem) {
+            $cartItem->update([
+                'quantity' => $cartItem->quantity + $request->quantity
+            ]);
+        } else {
+            Cart::create([
+                'user_id' => Auth::id(),
+                'session_id' => session()->getId(),
+                'product_id' => $request->product_id,
+                'quantity' => $request->quantity
+            ]);
+        }
+
+        return redirect()->route('cart.index')->with('success', 'Product added to cart!');
     }
-    
-    return redirect()->route('cart.index')->with('success', 'Product added to cart!');
-}
-    
+
     public function update(Request $request, $id)
     {
         $cartItem = Cart::findOrFail($id);
-        
+
         if ($cartItem->user_id != Auth::id() && $cartItem->session_id != session()->getId()) {
             abort(403);
         }
-        
+
         $request->validate([
             'quantity' => 'required|integer|min:1'
         ]);
-        
+
         $cartItem->update(['quantity' => $request->quantity]);
-        
-        return response()->json(['success' => true]);
+
+        return redirect()->route('cart.index')->with('success', 'Cart updated!');
     }
-    
+
     public function remove($id)
     {
         $cartItem = Cart::findOrFail($id);
-        
+
         if ($cartItem->user_id != Auth::id() && $cartItem->session_id != session()->getId()) {
             abort(403);
         }
-        
+
         $cartItem->delete();
-        
-        return response()->json(['success' => true]);
+
+        return redirect()->route('cart.index')->with('success', 'Item removed from cart!');
     }
-    
+
     public function count()
     {
         $count = 0;
-        
+
         if (Auth::check()) {
             $count = Cart::where('user_id', Auth::id())->sum('quantity');
         } else {
             $count = Cart::where('session_id', session()->getId())->sum('quantity');
         }
-        
+
         return response()->json(['count' => $count]);
     }
-    
+
     private function getCartItems()
     {
         if (Auth::check()) {
@@ -100,12 +100,12 @@ class CartController extends Controller
                 ->with('product')
                 ->get();
         }
-        
+
         return Cart::where('session_id', session()->getId())
             ->with('product')
             ->get();
     }
-    
+
     private function getCartItem($productId)
     {
         if (Auth::check()) {
@@ -113,7 +113,7 @@ class CartController extends Controller
                 ->where('product_id', $productId)
                 ->first();
         }
-        
+
         return Cart::where('session_id', session()->getId())
             ->where('product_id', $productId)
             ->first();
