@@ -59,18 +59,23 @@
                     <p class="text-secondary">{{ $product->description }}</p>
 
                     @if($product->stock_quantity > 0)
-                        <div class="row mt-4">
-                            <div class="col-md-4">
-                                <label for="quantity" class="form-label">Quantity:</label>
-                                <input type="number" id="quantity" class="form-control" value="1" min="1" max="{{ $product->stock_quantity }}">
+                        <!-- Form Method POST (without AJAX) -->
+                        <form action="{{ route('cart.add') }}" method="POST" id="addToCartForm">
+                            @csrf
+                            <input type="hidden" name="product_id" value="{{ $product->id }}">
+                            <div class="row mt-4">
+                                <div class="col-md-4">
+                                    <label for="quantity" class="form-label">Quantity:</label>
+                                    <input type="number" id="quantity" name="quantity" class="form-control" value="1" min="1" max="{{ $product->stock_quantity }}">
+                                </div>
+                                <div class="col-md-8">
+                                    <label class="form-label">&nbsp;</label>
+                                    <button type="submit" class="btn btn-primary btn-lg w-100" id="submitBtn">
+                                        <i class="fas fa-cart-plus"></i> Add to Cart
+                                    </button>
+                                </div>
                             </div>
-                            <div class="col-md-8">
-                                <label class="form-label">&nbsp;</label>
-                                <button class="btn btn-primary btn-lg w-100 add-to-cart" data-id="{{ $product->id }}">
-                                    <i class="fas fa-cart-plus"></i> Add to Cart
-                                </button>
-                            </div>
-                        </div>
+                        </form>
                     @else
                         <button class="btn btn-secondary btn-lg w-100 mt-3" disabled>
                             <i class="fas fa-times-circle"></i> Out of Stock
@@ -111,4 +116,37 @@
         </div>
     @endif
 </div>
+
+@if(session('success'))
+    <div class="toast-message" style="position: fixed; bottom: 20px; right: 20px; background: #28a745; color: white; padding: 12px 20px; border-radius: 8px; z-index: 9999;">
+        {{ session('success') }}
+    </div>
+    <script>
+        setTimeout(() => {
+            document.querySelector('.toast-message')?.remove();
+        }, 3000);
+    </script>
+@endif
+
+@if(session('error'))
+    <div class="toast-message" style="position: fixed; bottom: 20px; right: 20px; background: #dc3545; color: white; padding: 12px 20px; border-radius: 8px; z-index: 9999;">
+        {{ session('error') }}
+    </div>
+    <script>
+        setTimeout(() => {
+            document.querySelector('.toast-message')?.remove();
+        }, 3000);
+    </script>
+@endif
+
+@push('scripts')
+<script>
+    // Optional: Add loading effect on form submit
+    document.getElementById('addToCartForm')?.addEventListener('submit', function() {
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Adding...';
+    });
+</script>
+@endpush
 @endsection

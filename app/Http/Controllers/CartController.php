@@ -20,41 +20,35 @@ class CartController extends Controller
     }
     
     public function add(Request $request)
-    {
-        $request->validate([
-            'product_id' => 'required|exists:products,id',
-            'quantity' => 'required|integer|min:1'
+{
+    $request->validate([
+        'product_id' => 'required|exists:products,id',
+        'quantity' => 'required|integer|min:1'
+    ]);
+    
+    $product = Product::findOrFail($request->product_id);
+    
+    if ($product->stock_quantity < $request->quantity) {
+        return redirect()->back()->with('error', 'Not enough stock available!');
+    }
+    
+    $cartItem = $this->getCartItem($request->product_id);
+    
+    if ($cartItem) {
+        $cartItem->update([
+            'quantity' => $cartItem->quantity + $request->quantity
         ]);
-        
-        $product = Product::findOrFail($request->product_id);
-        
-        if ($product->stock_quantity < $request->quantity) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Not enough stock available!'
-            ], 400);
-        }
-        
-        $cartItem = $this->getCartItem($request->product_id);
-        
-        if ($cartItem) {
-            $cartItem->update([
-                'quantity' => $cartItem->quantity + $request->quantity
-            ]);
-        } else {
-            Cart::create([
-                'user_id' => Auth::id(),
-                'session_id' => session()->getId(),
-                'product_id' => $request->product_id,
-                'quantity' => $request->quantity
-            ]);
-        }
-        
-        return response()->json([
-            'success' => true,
-            'message' => 'Product added to cart!'
+    } else {
+        Cart::create([
+            'user_id' => Auth::id(),
+            'session_id' => session()->getId(),
+            'product_id' => $request->product_id,
+            'quantity' => $request->quantity
         ]);
     }
+    
+    return redirect()->route('cart.index')->with('success', 'Product added to cart!');
+}
     
     public function update(Request $request, $id)
     {
